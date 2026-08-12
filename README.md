@@ -17,6 +17,7 @@ A Claude Code plugin for developing full-stack apps with a **Spring Boot / Maven
 | `/work-on-story` | task | Read a Jira issue, implement it via `architect`, and move it through the Jira workflow (In Progress → In Review if the workflow has that transition — never Done) |
 | `/check-board` | task | Read-only — list Jira issues so you can find the exact key to pass to `/work-on-story` |
 | `/open-pr` | task | Push the current branch and open a GitHub pull request — drafts title/description from the commits, confirms before creating |
+| `/address-pr-feedback` | task | Read unresolved review comments on a PR, implement the fixes via `architect`, push to the same branch, then reply to and resolve the addressed comments (confirms before posting) |
 
 ### Agents
 
@@ -42,7 +43,7 @@ A Claude Code plugin for developing full-stack apps with a **Spring Boot / Maven
 | Server | Type | Purpose |
 |---|---|---|
 | `atlassian` | `http` (remote) | Atlassian's official remote Jira MCP server — read issues, list/perform workflow transitions, add comments. Used directly by `/work-on-story` and `/check-board`. Requires one-time OAuth authorization (see "Jira setup" below); no credentials stored by the plugin |
-| `github` | `http` (remote) | GitHub's official remote MCP server, scoped to the pull-request toolset only (`.../mcp/x/pull_requests`). Used directly by `/open-pr`. Requires one-time OAuth authorization (see "GitHub setup" below); no credentials stored by the plugin |
+| `github` | `http` (remote) | GitHub's official remote MCP server, scoped to the pull-request toolset only (`.../mcp/x/pull_requests`) — covers creating PRs plus reading/replying to/resolving review comments. Used directly by `/open-pr` and `/address-pr-feedback`. Requires one-time OAuth authorization (see "GitHub setup" below); no credentials stored by the plugin |
 
 ## Install
 
@@ -94,6 +95,7 @@ Works with GitHub.com repositories you have push access to. For GitHub Enterpris
 - Or invoke directly: `/new-api-endpoint POST /api/v1/orders`, `/new-page product detail page at /products/[id]`, `/full-stack-feature add a "favorite items" feature`.
 - `/check-board` to see what's open, then `/work-on-story ENG-123` to implement a specific issue end-to-end (reads it, moves it to In Progress, runs the `architect` pipeline, moves it to In Review or reports readiness).
 - `/open-pr` once a branch is ready — pushes it and opens a GitHub PR, showing you the title/description before creating it.
+- `/address-pr-feedback` once a reviewer's left comments — implements the requested changes, pushes to the same branch, and replies to/resolves what it addressed (after confirming the replies with you).
 - `@architect` to force planning + delegation explicitly for anything where you want the approach designed before code is written.
 - `@java-backend-developer` / `@nextjs-frontend-developer` to force one side directly, skipping planning, for small well-defined changes.
 
