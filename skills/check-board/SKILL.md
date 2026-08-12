@@ -1,6 +1,6 @@
 ---
 name: check-board
-description: List Jira issues (e.g. open/in-progress issues, or issues assigned to you) so you can pick one to work on. Read-only — never transitions or comments on anything. Use when asked what's on the board, what's ready, what's next, or to find an issue's exact key before running /work-on-story.
+description: List Jira issues (open/in-progress, or assigned to you) so you can pick one to work on — read-only, never transitions or comments on anything. Use when asked what's on the board, what's ready, what's next, or to find an issue's exact key before running /work-on-story.
 argument-hint: "[optional filter, e.g. a project key, sprint, or 'assigned to me']"
 ---
 

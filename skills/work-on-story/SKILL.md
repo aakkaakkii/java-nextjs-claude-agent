@@ -10,7 +10,7 @@ Use the connected Jira MCP tools (Atlassian's remote server) directly, and the `
 
 ## Steps
 
-1. **Identify the issue.** A key matching a `PROJECT-123` shape → fetch it directly (`getJiraIssue` or equivalent). A vague description instead → search for it first. Exactly one strong match → use it. Zero or multiple plausible matches → stop, list the candidates (or say none were found), and ask which key to use. Never guess a key.
+1. **Identify the issue.** A key matching a `PROJECT-123` shape in `$ARGUMENTS` → fetch it directly (`getJiraIssue` or equivalent). A vague description instead → search for it first; exactly one strong match → use it, zero or multiple plausible matches → stop, list the candidates (or say none were found), and ask which key to use. Nothing usable in `$ARGUMENTS` at all → check this conversation for a recently-mentioned issue, then the current git branch name (`git branch --show-current`) for a `PROJECT-123`-shaped token, before asking which ticket. Never guess a key.
 
 2. **Read and summarize.** Fetch the full description, acceptance criteria, issue type, and current status. Turn it into a clear, self-contained requirement in plain language (not Jira's raw markup) — this is what you'll hand to `architect`. Keep the issue key and title for traceability.
 
@@ -24,4 +24,8 @@ Use the connected Jira MCP tools (Atlassian's remote server) directly, and the `
 
 6. **Move to review, if possible.** Call "list transitions" again — fresh call, since the valid set may have changed since step 3. Look for a transition whose name case-insensitively contains "review" (e.g. "In Review", "Ready for Review", "Code Review"). Found → transition to it. Not found → leave the issue at its current status. **Never transition to a Done/Closed/Resolved-like status, under any circumstance** — that's always a human decision, not something this skill does automatically.
 
-7. **Comment and report.** Add a Jira comment summarizing what was implemented (files touched, contract, test status — from `architect`'s report) and the outcome: moved to review / complete but staying "In Progress" because no review transition exists / blocked (with the reason). Relay the same summary back in this conversation — issue key/title, `architect`'s full report including any assumptions it flagged, every transition performed or explicitly not performed and why, and the comment posted. Don't re-summarize `architect`'s report away.
+7. **Draft the comment.** Summarize what was implemented (files touched, contract, test status — from `architect`'s report) and the outcome: moved to review / complete but staying "In Progress" because no review transition exists / blocked (with the reason). Write it the way a developer would — factual, brief, no AI preamble or meta-commentary.
+
+8. **Confirm, then post.** Show the drafted comment and ask (`AskUserQuestion`): Post as-is / Let me revise / Skip the comment. "Revise" → apply the requested edit and post that version, no second confirmation round. "Skip" → don't post; note in the report that the comment was skipped. Otherwise post via the Jira comment tool.
+
+9. **Report.** Relay the full summary back in this conversation — issue key/title, `architect`'s full report including any assumptions it flagged, every transition performed or explicitly not performed and why, and whether/what was posted as a comment. Don't re-summarize `architect`'s report away.
