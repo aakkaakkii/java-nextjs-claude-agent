@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "java-nextjs-fullstack",
   "displayName": "Java + Next.js Full-Stack Dev",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Agents, skills, and hooks for building full-stack apps with a Spring Boot/Maven backend and a Next.js/npm frontend, with on-demand Jira story workflow and GitHub pull-request integration.",
   "keywords": ["java", "spring-boot", "maven", "nextjs", "react", "typescript", "fullstack", "jira", "atlassian", "github", "pull-request", "mcp"]
 }
