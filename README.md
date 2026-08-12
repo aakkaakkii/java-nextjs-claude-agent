@@ -16,6 +16,7 @@ A Claude Code plugin for developing full-stack apps with a **Spring Boot / Maven
 | `/full-stack-feature` | task | Thin entry point that hands the request to the `architect` agent |
 | `/work-on-story` | task | Read a Jira issue, implement it via `architect`, and move it through the Jira workflow (In Progress → In Review if the workflow has that transition — never Done) |
 | `/check-board` | task | Read-only — list Jira issues so you can find the exact key to pass to `/work-on-story` |
+| `/open-pr` | task | Push the current branch and open a GitHub pull request — drafts title/description from the commits, confirms before creating |
 
 ### Agents
 
@@ -41,6 +42,7 @@ A Claude Code plugin for developing full-stack apps with a **Spring Boot / Maven
 | Server | Type | Purpose |
 |---|---|---|
 | `atlassian` | `http` (remote) | Atlassian's official remote Jira MCP server — read issues, list/perform workflow transitions, add comments. Used directly by `/work-on-story` and `/check-board`. Requires one-time OAuth authorization (see "Jira setup" below); no credentials stored by the plugin |
+| `github` | `http` (remote) | GitHub's official remote MCP server, scoped to the pull-request toolset only (`.../mcp/x/pull_requests`). Used directly by `/open-pr`. Requires one-time OAuth authorization (see "GitHub setup" below); no credentials stored by the plugin |
 
 ## Install
 
@@ -74,11 +76,24 @@ One-time, per-user setup after installing the plugin:
 
 Requires a Jira Cloud site (works on the free tier, up to 10 users). Not usable with Jira Server/Data Center (self-hosted).
 
+## GitHub setup
+
+`/open-pr` talks to GitHub via GitHub's official remote MCP server (declared in `.mcp.json`, scoped to just the pull-request toolset) — no token or credentials are stored by the plugin itself.
+
+One-time, per-user setup after installing the plugin:
+
+1. Start (or restart) a Claude Code session with this plugin enabled.
+2. Run `/mcp` and select the `github` server (or run `claude mcp login github`) to authorize via the browser-based OAuth flow.
+3. Confirm it connected: `/mcp` should show `github` as connected, with pull-request tools listed (e.g. a create-pull-request tool).
+
+Works with GitHub.com repositories you have push access to. For GitHub Enterprise Server (self-hosted), the endpoint differs — see GitHub's own MCP docs.
+
 ## Usage
 
 - Just describe what you want — the reference skills load automatically and Claude will reach for the right agent/task skill for backend-only, frontend-only, or full-stack work, including delegating to `architect` on its own for non-trivial requests.
 - Or invoke directly: `/new-api-endpoint POST /api/v1/orders`, `/new-page product detail page at /products/[id]`, `/full-stack-feature add a "favorite items" feature`.
 - `/check-board` to see what's open, then `/work-on-story ENG-123` to implement a specific issue end-to-end (reads it, moves it to In Progress, runs the `architect` pipeline, moves it to In Review or reports readiness).
+- `/open-pr` once a branch is ready — pushes it and opens a GitHub PR, showing you the title/description before creating it.
 - `@architect` to force planning + delegation explicitly for anything where you want the approach designed before code is written.
 - `@java-backend-developer` / `@nextjs-frontend-developer` to force one side directly, skipping planning, for small well-defined changes.
 
@@ -86,14 +101,14 @@ Requires a Jira Cloud site (works on the free tier, up to 10 users). Not usable 
 
 - Edit `hooks/hooks.json` and the scripts in `scripts/` to change or remove the auto-format/guard behavior — e.g. delete the `PostToolUse` block if you don't want formatting on every edit.
 - Edit `skills/backend-conventions/SKILL.md` and `skills/frontend-conventions/SKILL.md` to encode your team's actual conventions once you have real project code to point at (test framework choices, DTO style, styling approach, etc.).
-- Edit `.mcp.json` to point at a different Jira MCP endpoint (e.g. the API-token variant) or add more MCP servers.
+- Edit `.mcp.json` to point at a different Jira/GitHub MCP endpoint (e.g. a broader GitHub toolset than just `pull_requests`, or the Jira API-token variant) or add more MCP servers.
 - Add more agents/skills the same way as the existing ones — anything dropped into `agents/` or `skills/<name>/SKILL.md` is picked up automatically.
 
 ## Not included — optional extensions worth adding later
 
 These weren't included by default because they need environment-specific setup or credentials the plugin can't assume, but are natural next additions:
 
-- **More MCP servers**: a GitHub MCP server (PR automation), a database MCP server (schema-aware queries against your actual Postgres/MySQL instance), or Trello/Notion as siblings to the Jira integration. Two wiring patterns already exist to copy: plugin-wide via `.mcp.json` at the plugin root (like `atlassian`, used directly by `/work-on-story`/`/check-board`) when a server should be broadly available, or agent-scoped inline in an agent's own frontmatter (like `browser-tester`'s Playwright server) when it should be lazy-started and tied to one agent only.
+- **More MCP servers**: a database MCP server (schema-aware queries against your actual Postgres/MySQL instance), or Trello/Notion as siblings to the Jira integration, or broader GitHub toolsets (issues, Actions, repo contents — `/open-pr` only requests `pull_requests`). Two wiring patterns already exist to copy: plugin-wide via `.mcp.json` at the plugin root (like `atlassian`/`github`) when a server should be broadly available, or agent-scoped inline in an agent's own frontmatter (like `browser-tester`'s Playwright server) when it should be lazy-started and tied to one agent only.
 - **LSP servers**: install the official `typescript-lsp` plugin (`/plugin install typescript-lsp@...`) for live TypeScript diagnostics. There's no official Java language server plugin yet; `jdtls` (Eclipse JDT) can be wired up manually via a `.lsp.json` if you want live Java diagnostics, but the setup is JDK/path-specific enough that it's better done once you know the target machine.
 - **Monitors**: a background monitor that tails `mvn spring-boot:run` / `npm run dev` output and surfaces errors as notifications — left out because the correct run command is very project-specific; once you've run `/run-skill-generator` (bundled in Claude Code) to record how this project actually launches, a monitor can reuse that recorded recipe.
 - **More agents**: a `security-reviewer` (OWASP-focused pass over new endpoints/forms) follows the same pattern as the agents already here.
