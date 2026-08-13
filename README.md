@@ -18,6 +18,7 @@ A Claude Code plugin for developing full-stack apps with a **Spring Boot / Maven
 | `/check-board` | task | Read-only — list Jira issues so you can find the exact key to pass to `/work-on-story` |
 | `/open-pr` | task | Push the current branch and open a GitHub pull request — drafts title/description from the commits, confirms before creating |
 | `/address-pr-feedback` | task | Read unresolved review comments on a PR, implement the fixes via `architect`, push to the same branch, then reply to and resolve the addressed comments (confirms before posting) |
+| `/read-diagram` | task | Fetch a linked draw.io/diagrams.net (`.drawio`) flowchart or UML diagram — from a Jira attachment, GitHub, Google Drive, or a direct URL — decode it, and describe its structure. Also used automatically by `/work-on-story` when a story links a diagram |
 
 ### Agents
 
@@ -89,6 +90,10 @@ One-time, per-user setup after installing the plugin:
 
 This is a token, not OAuth, so it doesn't auto-refresh: regenerate it before it expires and update the same environment variable — no plugin edits needed. Works with GitHub.com repositories the token has access to. For GitHub Enterprise Server (self-hosted), the endpoint differs — see GitHub's own MCP docs.
 
+## Diagrams (draw.io / diagrams.net)
+
+`/read-diagram` reads `.drawio` flowcharts and UML diagrams linked from a Jira story (or anywhere else) — deliberately **without** a dedicated draw.io MCP server. draw.io isn't a cloud service with an account of its own; a diagram lives wherever it was saved, and the MCP servers that exist for it all require a live editor session (a browser extension or local editor instance), which doesn't fit reading something linked asynchronously from a Jira issue. Instead, it fetches the raw file from wherever it actually is — a Jira attachment (via `atlassian`), a public GitHub URL (`WebFetch`), or a Google Drive link (via a Drive connector, if one is available in your environment) — decodes it with `scripts/decode-drawio.py` (draw.io compresses the XML by default: URL-encode → deflate → base64), and reads the resulting mxGraph XML directly to describe the diagram's structure. No setup needed beyond what Jira/GitHub setup above already covers; a private GitHub repo or an unconnected Google Drive are the two cases it can't reach on its own, and it'll say so rather than guessing.
+
 ## Usage
 
 - Just describe what you want — the reference skills load automatically and Claude will reach for the right agent/task skill for backend-only, frontend-only, or full-stack work, including delegating to `architect` on its own for non-trivial requests.
@@ -96,6 +101,7 @@ This is a token, not OAuth, so it doesn't auto-refresh: regenerate it before it 
 - `/check-board` to see what's open, then `/work-on-story ENG-123` to implement a specific issue end-to-end (reads it, moves it to In Progress, runs the `architect` pipeline, moves it to In Review or reports readiness).
 - `/open-pr` once a branch is ready — pushes it and opens a GitHub PR, showing you the title/description before creating it.
 - `/address-pr-feedback` once a reviewer's left comments — implements the requested changes, pushes to the same branch, and replies to/resolves what it addressed (after confirming the replies with you).
+- `/read-diagram <link>` to see what's in a linked flowchart/UML diagram — or just link one in a Jira story you `/work-on-story`, it's picked up automatically.
 - `@architect` to force planning + delegation explicitly for anything where you want the approach designed before code is written.
 - `@java-backend-developer` / `@nextjs-frontend-developer` to force one side directly, skipping planning, for small well-defined changes.
 
