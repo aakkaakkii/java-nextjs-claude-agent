@@ -43,7 +43,7 @@ A Claude Code plugin for developing full-stack apps with a **Spring Boot / Maven
 | Server | Type | Purpose |
 |---|---|---|
 | `atlassian` | `http` (remote) | Atlassian's official remote Jira MCP server — read issues, list/perform workflow transitions, add comments. Used directly by `/work-on-story` and `/check-board`. Requires one-time OAuth authorization (see "Jira setup" below); no credentials stored by the plugin |
-| `github` | `http` (remote) | GitHub's official remote MCP server, scoped to the pull-request toolset only (`.../mcp/x/pull_requests`) — covers creating PRs plus reading/replying to/resolving review comments. Used directly by `/open-pr` and `/address-pr-feedback`. Requires one-time OAuth authorization (see "GitHub setup" below); no credentials stored by the plugin |
+| `github` | `http` (remote) | GitHub's official remote MCP server, scoped to the pull-request toolset only (`.../mcp/x/pull_requests`) — covers creating PRs plus reading/replying to/resolving review comments. Used directly by `/open-pr` and `/address-pr-feedback`. Authenticates with a personal access token via an environment variable (see "GitHub setup" below) — this server doesn't support Claude Code's automatic OAuth |
 
 ## Install
 
@@ -79,15 +79,15 @@ Requires a Jira Cloud site (works on the free tier, up to 10 users). Not usable 
 
 ## GitHub setup
 
-`/open-pr` talks to GitHub via GitHub's official remote MCP server (declared in `.mcp.json`, scoped to just the pull-request toolset) — no token or credentials are stored by the plugin itself.
+`/open-pr` and `/address-pr-feedback` talk to GitHub via GitHub's official remote MCP server (declared in `.mcp.json`, scoped to just the pull-request toolset). Unlike `atlassian`, this server **doesn't support Claude Code's automatic OAuth** (it fails with `Incompatible auth server: does not support dynamic client registration`) — GitHub's own docs point at a personal access token passed as a header instead, which is what's configured here. The token is never written into `.mcp.json` itself; it's read from an environment variable at connect time.
 
 One-time, per-user setup after installing the plugin:
 
-1. Start (or restart) a Claude Code session with this plugin enabled.
-2. Run `/mcp` and select the `github` server (or run `claude mcp login github`) to authorize via the browser-based OAuth flow.
-3. Confirm it connected: `/mcp` should show `github` as connected, with pull-request tools listed (e.g. a create-pull-request tool).
+1. Generate a **fine-grained personal access token** at `https://github.com/settings/personal-access-tokens`, scoped to the repositories this plugin should open PRs on, with **Pull requests: Read and write** repository permission — nothing else is needed, matching the `pull_requests`-only toolset configured.
+2. Set it as an environment variable named `JAVA_NEXTJS_FULLSTACK_GITHUB_PAT` in your shell profile (`~/.zshrc`, `~/.bashrc`, etc.), then open a new terminal so it's inherited.
+3. Start (or restart) a Claude Code session with this plugin enabled, and confirm: `/mcp` should show `github` as `connected`. A `failed` status (usually a 401) means the token is missing, wrong, or lacks the PR permission — check the env var is set in the shell that launched Claude Code.
 
-Works with GitHub.com repositories you have push access to. For GitHub Enterprise Server (self-hosted), the endpoint differs — see GitHub's own MCP docs.
+This is a token, not OAuth, so it doesn't auto-refresh: regenerate it before it expires and update the same environment variable — no plugin edits needed. Works with GitHub.com repositories the token has access to. For GitHub Enterprise Server (self-hosted), the endpoint differs — see GitHub's own MCP docs.
 
 ## Usage
 
